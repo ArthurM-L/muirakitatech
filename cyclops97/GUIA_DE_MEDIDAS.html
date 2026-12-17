@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cyclops 97 – Guia de medidas</title>
+<style>
+:root{--y:#f5c400;--bg:#14161c;--card:#1d2029;--tx:#e8e9ee;--mut:#9aa0ad;--r:#e0212f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px 64px}h1{margin:0 0 4px}h1 span{color:var(--y)}
+.sub{color:var(--mut);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:24px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:14px;padding:16px 18px}
+svg{width:100%;height:auto;display:block}
+.step{display:grid;grid-template-columns:34px 1fr 96px;gap:10px;align-items:start;padding:10px 0;border-top:1px solid #2a2e3a}
+.step:first-child{border-top:0}
+.b{width:30px;height:30px;border-radius:50%;background:var(--y);color:#111;font-weight:800;display:grid;place-items:center}
+.b.o{background:#3a3f4d;color:var(--tx)}
+.step h3{margin:0 0 2px;font-size:16px}.step p{margin:0;color:var(--mut);font-size:14px}
+input,select{width:100%;padding:8px;border-radius:8px;border:1px solid #3a3f4d;background:#101218;color:var(--tx);font-size:16px}
+label{font-size:12px;color:var(--mut)}
+pre{background:#0c0e13;border:1px solid #2a2e3a;border-radius:10px;padding:12px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:13px}
+button{background:var(--y);border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}
+.warn{color:#ffb4b4;font-size:14px;min-height:20px}
+ul{margin:6px 0 0 18px;color:var(--mut);font-size:14px}
+</style></head><body><main>
+<h1>Cyclops <span>X-Men '97</span> – guia de medidas</h1>
+<div class="sub">Cinto + bandoleira em escala 1:1. Meça, preencha os campos e copie o comando que gera os STLs sob medida.</div>
+<div class="grid">
+<div class="card">
+<svg viewBox="0 20 300 350" role="img" aria-label="Diagrama das medidas no tronco">
+ <g fill="none" stroke="#6b7180" stroke-width="2">
+  <path d="M105 40 q45 -26 90 0 M120 60 q30 12 60 0 M105 40 v26 M195 40 v26"/>
+  <path d="M105 66 C70 72 40 84 36 120 L32 250 M195 66 C230 72 260 84 264 120 L268 250"/>
+  <path d="M82 120 C78 190 92 250 98 330 M218 120 C222 190 208 250 202 330"/>
+  <path d="M98 330 q52 16 104 0"/>
+ </g>
+ <g stroke="var(--y)" stroke-width="2.5" fill="none">
+  <path d="M88 168 q62 14 124 0" /><path d="M99 330 q51 14 102 0" stroke-dasharray="0"/>
+  <path d="M44 88 L256 88" stroke-dasharray="5 4"/>
+  <path d="M112 62 q38 14 76 0" />
+  <path d="M258 66 v264" stroke-dasharray="5 4"/>
+  <path d="M150 330 v-162"/>
+  <path d="M150 168 h60" stroke="var(--r)"/>
+ </g>
+ <g font-weight="800" font-size="14" fill="#111">
+  <circle cx="150" cy="190" r="12" fill="var(--y)"/><text x="145" y="195">B</text>
+  <circle cx="150" cy="348" r="12" fill="var(--y)"/><text x="145" y="353">A</text>
+  <circle cx="150" cy="88" r="12" fill="var(--y)"/><text x="145" y="93">C</text>
+  <circle cx="150" cy="86" r="0"/>
+  <circle cx="150" cy="40" r="0"/>
+  <circle cx="112" cy="50" r="12" fill="var(--y)"/><text x="107" y="55">D</text>
+  <circle cx="280" cy="200" r="12" fill="var(--y)"/><text x="275" y="205">E</text>
+  <circle cx="132" cy="250" r="12" fill="var(--y)"/><text x="128" y="255">F</text>
+  <circle cx="180" cy="152" r="12" fill="var(--r)"/><text x="176" y="157" fill="#fff">I</text>
+ </g>
+</svg><p style="color:var(--mut);font-size:13px;margin:10px 0 0">Esquema simplificado. <b>E</b> (nuca → cintura) é medida nas costas, ao longo da coluna; <b>I</b> (vermelho) é medida a partir do centro do peito.</p></div>
+<div>
+<div class="card">
+<div class="step"><div class="b">A</div><div><h3>Cintura (circunferência)</h3><p>Fita em volta do corpo onde o <b>centro do cinto</b> vai ficar (normalmente altura do umbigo), com a roupa que usará por baixo. Fita paralela ao chão, sem apertar.</p></div><div><label>cm</label><input id="cintura" type="number" step="0.5" value="86"></div></div>
+<div class="step"><div class="b">B</div><div><h3>Peito (circunferência)</h3><p>Na linha dos mamilos, braços relaxados, respiração normal, fita paralela ao chão.</p></div><div><label>cm</label><input id="peito" type="number" step="0.5" value="100"></div></div>
+<div class="step"><div class="b">C</div><div><h3>Largura dos ombros</h3><p>Nas costas, em linha reta, da ponta de um ombro (osso do topo do braço) até a outra. Não acompanhe a curva.</p></div><div><label>cm</label><input id="ombros" type="number" step="0.5" value="46"></div></div>
+<div class="step"><div class="b">D</div><div><h3>Pescoço (circunferência)</h3><p>Na base do pescoço, onde assenta um colarinho.</p></div><div><label>cm</label><input id="pescoco" type="number" step="0.5" value="39"></div></div>
+<div class="step"><div class="b">E</div><div><h3>Costas: nuca → cintura</h3><p>Do osso saliente da base da nuca (C7 – incline a cabeça para sentir) descendo pela coluna até a linha da cintura da medida A. Peça ajuda.</p></div><div><label>cm</label><input id="costas" type="number" step="0.5" value="47"></div></div>
+<div class="step"><div class="b">F</div><div><h3>Cintura → mamilo</h3><p>Em linha reta, na frente, do centro do cinto (linha da cintura) até o mamilo.</p></div><div><label>cm</label><input id="altura" type="number" step="0.5" value="27"></div></div>
+<div class="step"><div class="b o">G</div><div><h3>Profundidade da cintura <i>(opcional)</i></h3><p>De lado, costas encostadas na parede: distância da parede até a frente da barriga (use um livro como régua). Melhora o ajuste do cinto.</p></div><div><label>cm</label><input id="pcint" type="number" step="0.5" placeholder="—"></div></div>
+<div class="step"><div class="b o">H</div><div><h3>Profundidade do peito <i>(opcional)</i></h3><p>Mesmo método, na altura dos mamilos.</p></div><div><label>cm</label><input id="ppeito" type="number" step="0.5" placeholder="—"></div></div>
+<div class="step"><div class="b" style="background:var(--r);color:#fff">I</div><div><h3>Posição do emblema</h3><p>Distância do centro do peito (esterno) até o centro do emblema. Padrão 4 cm. Pode testar com um círculo de papel de 5,8 cm colado na camiseta.</p></div><div><label>cm</label><input id="emb" type="number" step="0.5" value="4"></div></div>
+<div class="step"><div class="b o">J</div><div><h3>Folga do cinto / lado</h3><p>Folga sobre a cintura (2 cm é confortável) e lado da tira vertical.</p></div><div><label>folga cm</label><input id="folga" type="number" step="0.5" value="2"><label style="margin-top:6px;display:block">lado</label><select id="lado"><option value="direito">direito</option><option value="esquerdo">esquerdo</option></select></div></div>
+</div>
+<div class="card" style="margin-top:16px">
+<b>Seu comando</b><div class="warn" id="warn"></div>
+<pre id="cmd"></pre>
+<button id="cp">Copiar comando</button>
+<ul><li>Meça 2 vezes e use o valor maior em caso de dúvida.</li>
+<li>Se for vestir sobre armadura/enchimento, meça já com ele.</li>
+<li>Requisitos: <code>pip install numpy trimesh matplotlib</code></li></ul>
+</div></div></div></main>
+<script>
+const $=id=>document.getElementById(id);
+function build(){
+  const v=k=>parseFloat($(k).value);
+  const w=[];
+  if(v('altura')>v('costas')-10)w.push('F (cintura→mamilo) precisa ser pelo menos 10 cm menor que E (nuca→cintura).');
+  if(v('ombros')<v('peito')/3.1)w.push('Ombros parecem estreitos demais para esse peito — confira C e B.');
+  if(v('cintura')<50||v('cintura')>160)w.push('Confira a cintura (A).');
+  $('warn').textContent=w.join(' ');
+  let c=`python3 gerar_cyclops97.py --cintura ${v('cintura')} --peito ${v('peito')} --ombros ${v('ombros')} --pescoco ${v('pescoco')} --costas ${v('costas')} --altura-peito ${v('altura')}`;
+  if(v('pcint'))c+=` --prof-cintura ${v('pcint')}`;
+  if(v('ppeito'))c+=` --prof-peito ${v('ppeito')}`;
+  c+=` --folga ${v('folga')} --emblema-x ${v('emb')} --lado ${$('lado').value} --saida MEUS_STLS`;
+  $('cmd').textContent=c;
+}
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',build));
+$('cp').onclick=()=>navigator.clipboard.writeText($('cmd').textContent);
+build();
+</script></body></html>
