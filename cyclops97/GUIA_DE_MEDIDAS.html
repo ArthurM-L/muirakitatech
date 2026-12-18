@@ -64,6 +64,7 @@ ul{margin:6px 0 0 18px;color:var(--mut);font-size:14px}
 <div class="step"><div class="b o">H</div><div><h3>Profundidade do peito <i>(opcional)</i></h3><p>Mesmo método, na altura dos mamilos.</p></div><div><label>cm</label><input id="ppeito" type="number" step="0.5" placeholder="—"></div></div>
 <div class="step"><div class="b" style="background:var(--r);color:#fff">I</div><div><h3>Posição do emblema</h3><p>Distância do centro do peito (esterno) até o centro do emblema. Padrão 4 cm. Pode testar com um círculo de papel de 5,8 cm colado na camiseta.</p></div><div><label>cm</label><input id="emb" type="number" step="0.5" value="4"></div></div>
 <div class="step"><div class="b o">J</div><div><h3>Folga do cinto / lado</h3><p>Folga sobre a cintura (2 cm é confortável) e lado da tira vertical.</p></div><div><label>folga cm</label><input id="folga" type="number" step="0.5" value="2"><label style="margin-top:6px;display:block">lado</label><select id="lado"><option value="direito">direito</option><option value="esquerdo">esquerdo</option></select></div></div>
+<div class="step"><div class="b o">K</div><div><h3>Fitas e tamanho das placas</h3><p>Largura da fita da bandoleira (1,25" = 3,2 cm) e do cinto (2" = 5 cm). As placas têm canal nas costas para a fita. "Placa" = comprimento-alvo; 9 cm gera menos peças.</p></div><div><label>bandoleira cm</label><input id="fb" type="number" step="0.1" value="3.2"><label style="margin-top:6px;display:block">cinto cm</label><input id="fc" type="number" step="0.1" value="5"><label style="margin-top:6px;display:block">placa cm</label><input id="pl" type="number" step="0.5" value="5"></div></div>
 </div>
 <div class="card" style="margin-top:16px">
 <b>Seu comando</b><div class="warn" id="warn"></div>
@@ -85,7 +86,7 @@ function build(){
   let c=`python3 gerar_cyclops97.py --cintura ${v('cintura')} --peito ${v('peito')} --ombros ${v('ombros')} --pescoco ${v('pescoco')} --costas ${v('costas')} --altura-peito ${v('altura')}`;
   if(v('pcint'))c+=` --prof-cintura ${v('pcint')}`;
   if(v('ppeito'))c+=` --prof-peito ${v('ppeito')}`;
-  c+=` --folga ${v('folga')} --emblema-x ${v('emb')} --lado ${$('lado').value} --saida MEUS_STLS`;
+  c+=` --fita-bandoleira ${v('fb')} --fita-cinto ${v('fc')} --placa ${v('pl')} --folga ${v('folga')} --emblema-x ${v('emb')} --lado ${$('lado').value} --saida MEUS_STLS`;
   $('cmd').textContent=c;
 }
 document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',build));

@@ -75,9 +75,31 @@ def catmull(pts, n=40, alpha=0.5):
     return np.vstack(out)
 
 # --------------------------------------------------------------------------- malhas
-def loft(rings):
+def triangulate(poly):
+    """Ear clipping de polígono simples anti-horário -> lista de (i,j,k)."""
+    P = np.asarray(poly, float); idx = list(range(len(P)))
+    def cr(a, b, c):
+        return (P[b, 0] - P[a, 0]) * (P[c, 1] - P[a, 1]) - (P[b, 1] - P[a, 1]) * (P[c, 0] - P[a, 0])
+    def inside(p, a, b, c):
+        d1, d2, d3 = [(p[0] - q[0]) * (r[1] - q[1]) - (r[0] - q[0]) * (p[1] - q[1])
+                      for q, r in ((a, b), (b, c), (c, a))]
+        return not ((d1 < -1e-12 or d2 < -1e-12 or d3 < -1e-12) and (d1 > 1e-12 or d2 > 1e-12 or d3 > 1e-12))
+    tris = []
+    while len(idx) > 3:
+        for i in range(len(idx)):
+            a, b, c = idx[i - 1], idx[i], idx[(i + 1) % len(idx)]
+            if cr(a, b, c) <= 1e-12: continue
+            if any(inside(P[j], P[a], P[b], P[c]) for j in idx if j not in (a, b, c)): continue
+            tris.append((a, b, c)); idx.pop(i); break
+        else:
+            raise RuntimeError('triangulação falhou')
+    tris.append(tuple(idx))
+    return tris
+
+def loft(rings, tris=None):
     """Sólido fechado a partir de anéis (cada anel: M pontos, sentido anti-horário
-    visto da direção do loft). Primeira e última seção viram tampas."""
+    visto da direção do loft). Primeira e última seção viram tampas.
+    tris: triangulação (índices do anel) p/ perfis não-convexos; senão leque."""
     rings = [np.asarray(r, float) for r in rings]
     M, K = len(rings[0]), len(rings)
     V = np.vstack(rings); F = []
@@ -86,12 +108,17 @@ def loft(rings):
             j2 = (j + 1) % M
             a, b, c, d = k * M + j, k * M + j2, (k + 1) * M + j2, (k + 1) * M + j
             F += [[a, b, c], [a, c, d]]
-    c0 = len(V)
-    V = np.vstack([V, rings[0].mean(0), rings[-1].mean(0)]); c1 = c0 + 1
-    for j in range(M):
-        j2 = (j + 1) % M
-        F.append([c0, j2, j])
-        F.append([c1, (K - 1) * M + j, (K - 1) * M + j2])
+    if tris is not None:
+        for (i, j, k) in tris:
+            F.append([i, k, j])
+            F.append([(K - 1) * M + i, (K - 1) * M + j, (K - 1) * M + k])
+    else:
+        c0 = len(V)
+        V = np.vstack([V, rings[0].mean(0), rings[-1].mean(0)]); c1 = c0 + 1
+        for j in range(M):
+            j2 = (j + 1) % M
+            F.append([c0, j2, j])
+            F.append([c1, (K - 1) * M + j, (K - 1) * M + j2])
     m = trimesh.Trimesh(V, np.array(F), process=True)
     if m.volume < 0: m.invert()
     return m
@@ -242,9 +269,11 @@ def belt_path(body, circ, gap, ratio_from_body=True):
     return FPath(P, N3, periodic=True)
 
 # --------------------------------------------------------------------------- perfis e peças
-def plate_profile(W, T, c):
-    hw = W / 2
-    return np.array([(-hw, 0), (hw, 0), (hw, T - c), (hw - c, T), (-hw + c, T), (-hw, T - c)])
+def plate_profile(W, T, c, ch_w=0.0, ch_d=0.0):
+    """placa com canal (rebaixo) nas costas p/ a fita passar"""
+    hw = W / 2; cw = ch_w / 2
+    back = [(-hw, 0), (-cw, 0), (-cw, ch_d), (cw, ch_d), (cw, 0), (hw, 0)] if ch_w > 0 else [(-hw, 0), (hw, 0)]
+    return np.array(back + [(hw, T - c), (hw - c, T), (-hw + c, T), (-hw, T - c)])
 
 def pouch_profile(W, T, flap_h, ext, c):
     hw = W / 2; Tf = T + ext; wf = hw - flap_h
@@ -260,28 +289,28 @@ def ring_at(P, w, n, prof, off_t=0.0, t=None, shift=0.0):
     if t is not None: pts = pts + off_t * t
     return pts + prof[:, 0:1] * w + prof[:, 1:2] * n
 
-def curved_part(path, s0, s1, prof, bev=0.15, step=0.25):
+def curved_part(path, s0, s1, prof, bev=0.2, step=0.25):
     ss = [s0, s0 + bev] + list(np.arange(s0 + bev + step, s1 - bev - 1e-6, step)) + [s1 - bev, s1]
     ins = [bev] + [0] * (len(ss) - 2) + [bev]
     rings = []
     for sv, iv in zip(ss, ins):
         P, t, w, n = path.at(sv)
         rings.append(ring_at(P, w, n, scaled(prof, iv)))
-    return loft(rings)
+    return loft(rings, triangulate(prof))
 
 def deviation(path, s0, s1, smid):
     Pm, tm, wm, nm = path.at(smid)
     d = np.array([(path.at(x)[0] - Pm) @ nm for x in np.linspace(s0, s1, 25)])
     return (d.max() + d.min()) / 2, (d.max() - d.min()) / 2     # deslocamento, tolerância (±)
 
-def flat_part_local(L, prof, shift, bev=0.15):
+def flat_part_local(L, prof, shift, bev=0.2):
     """peça reta no referencial local (x=ao longo, y=largura, z=para fora)"""
     xs = [-L / 2, -L / 2 + bev, L / 2 - bev, L / 2]; ins = [bev, 0, 0, bev]
     rings = []
     for x, iv in zip(xs, ins):
         p = scaled(prof, iv)
         rings.append(np.stack([np.full(len(p), x), p[:, 0], p[:, 1] + shift], 1))
-    return loft(rings)
+    return loft(rings, triangulate(prof))
 
 def to_world(local, Pm, t, w, n):
     m = local.copy()
@@ -312,6 +341,10 @@ def main():
     ap.add_argument('--emblema-x', type=float, default=4.0, help='distância do centro do peito ao emblema (cm)')
     ap.add_argument('--lado', choices=['direito', 'esquerdo'], default='direito',
                     help='lado do corpo onde fica a tira vertical/emblema')
+    ap.add_argument('--fita-bandoleira', type=float, default=3.2, help='largura da fita da bandoleira (cm); 1,25" = 3,2')
+    ap.add_argument('--fita-cinto', type=float, default=5.0, help='largura da fita do cinto (cm); 2" = 5,08')
+    ap.add_argument('--placa', type=float, default=5.0, help='comprimento alvo das placas da bandoleira (cm); maior = menos peças')
+    ap.add_argument('--curvas-todas', action='store_true', help='exporta TODAS as placas da bandoleira curvas (como no original)')
     ap.add_argument('--saida', default='STLS_saida')
     ap.add_argument('--sem-preview', action='store_true')
     a = ap.parse_args()
@@ -327,10 +360,13 @@ def main():
     quant = []             # (arquivo, qtd, descrição)
 
     # ------------------------------------------------------------------ constantes de projeto (cm)
-    GAP = 0.25                  # espessura da fita de tecido entre corpo e peça
-    STRAP_W, PLATE_W, PLATE_T, PLATE_L = 3.0, 3.6, 0.5, 5.0
-    EMB_R, JUN_R = 2.9, 2.4
-    BELT_W, BELT_T, FLAP_H, FLAP_EXT, POUCH_L = 5.0, 1.5, 1.9, 0.12, 4.6
+    GAP = 0.10                  # folga entre corpo/roupa e as paredes da peça
+    STRAP_W = a.fita_bandoleira
+    PLATE_W, PLATE_T, PLATE_L = STRAP_W + 1.0, 0.6, a.placa
+    CH_W, CH_D = STRAP_W + 0.15, 0.25      # canal nas costas p/ a fita (folga 1,5 mm)
+    EMB_R, JUN_R = 2.9, 2.6
+    BELT_W = a.fita_cinto
+    BELT_T, FLAP_H, FLAP_EXT, POUCH_L = 1.5, 0.38 * a.fita_cinto, 0.12, 4.6
     BUCKLE_L, BUCKLE_T = 8.6, 0.95
     FLAT_TOL = 0.15             # tolerância (cm) p/ aceitar placa reta
 
@@ -343,7 +379,7 @@ def main():
     N = int(round((avail + pgap) / (POUCH_L + pgap)))
     N += N % 2                                   # par => simétrico em volta da fivela
     Lp = (avail - (N - 1) * pgap) / N
-    pprof = pouch_profile(BELT_W, BELT_T, FLAP_H, FLAP_EXT, 0.15)
+    pprof = pouch_profile(BELT_W, BELT_T, FLAP_H, FLAP_EXT, 0.25)
     centers = [BUCKLE_L / 2 + pgap + Lp / 2 + k * (Lp + pgap) for k in range(N)]
 
     # bolso reto (todos iguais)
@@ -403,15 +439,17 @@ def main():
     hint_A = [E, ('f', (xE + xs) / 2 + 1.0, (zE + zs) / 2 + 1.0), ('f', xs, zs),
               ('u', xs, 0.4 * Bs), ('u', xs, -0.4 * Bs), ('b', xs - 0.4, zs),
               ('b', (xs + xJ) / 2, (zs + zJ) / 2), J]
-    hint_B = [E, ('f', xE - 3.0, zE + 4.5), ('f', -(xs - 2.5), zs - 1.0),
-              ('u', -xs, 0.4 * Bs), ('u', -xs, -0.4 * Bs), ('b', -xs, zs),
-              ('b', 0.0, (zs + zJ) / 2 + 0.8), J]
+    xf = 0.62 * body.Ash                     # onde a barra do peito passa sobre o outro ombro
+    hint_B = [E, ('f', -3.0, zE + 3.0), ('f', -xf + 4.5, zE + 7.0), ('f', -xf, zs),
+              ('u', -(xf + 0.5), 0.4 * Bs), ('u', -(xf + 0.5), -0.4 * Bs), ('b', -xf, zs),
+              ('b', -3.5, zs - 3.5), J]
     hint_D = [E, ('f', xE, (zE + z_belt_top) / 2), ('f', xE, z_belt_top)]
     hint_C = [J, ('b', xJ, (zJ + z_belt_top) / 2), ('b', xJ, z_belt_top)]
     paths = {n_: SurfPath(body, h_, sg, GAP) for n_, h_ in
              (('A', hint_A), ('B', hint_B), ('C', hint_C), ('D', hint_D))}
-    Ec, En = paths['A'].P[0], paths['A'].n[0]
-    Jc, Jn = paths['C'].P[0], paths['C'].n[0]
+    En, Jn = paths['A'].n[0], paths['C'].n[0]
+    Ec = paths['A'].P[0] + 0.30 * En         # 3 fitas se cruzam sob o emblema/junção: sobe 3 mm
+    Jc = paths['C'].P[0] + 0.30 * Jn
 
     def clearance(path, centre, r, from_start=True):
         d = np.linalg.norm(path.P - centre, axis=1)
@@ -428,7 +466,7 @@ def main():
         'D': (clearance(paths['D'], Ec, rEc), paths['D'].L),
         'C': (clearance(paths['C'], Jc, rJc), paths['C'].L),
     }
-    prof = plate_profile(PLATE_W, PLATE_T, 0.15)
+    prof = plate_profile(PLATE_W, PLATE_T, 0.15, CH_W, CH_D)
     os.makedirs(os.path.join(d_band, 'ALTERNATIVA_CURVA'), exist_ok=True)
     plate_rows = []; n_flat = 0; n_curved = 0
     G0 = 0.20                                   # vão fixo entre placas (cm)
@@ -444,7 +482,7 @@ def main():
             s0 = lo + k * (Lb + g); s1 = s0 + Lb; sm = (s0 + s1) / 2
             shift, tol = deviation(pth, s0, s1, sm)
             Pm, t, w, n = pth.at(sm)
-            if tol <= FLAT_TOL:
+            if tol <= FLAT_TOL and not a.curvas_todas:
                 n_flat += 1; cnt += 1
                 parts_world.append((to_world(flat_part_local(Lb, prof, shift), Pm, t, w, n), 'amarelo'))
                 plate_rows.append((name, k + 1, 'reta', tol, g, Lb))
@@ -499,6 +537,7 @@ def main():
 
     L = {k: round(v.L, 1) for k, v in paths.items()}
     webbing = round(sum(L.values()), 1)
+    webbing_total = round(webbing + 12 + 8, 1)    # +12 pontas sob o cinto, +8 costura
     rep = {
         'medidas': {k: getattr(a, k) for k in ('cintura', 'peito', 'ombros', 'pescoco', 'costas',
                                                 'altura_peito', 'prof_cintura', 'prof_peito', 'folga', 'emblema_x', 'lado')},
@@ -506,7 +545,7 @@ def main():
                   'largura_fita_cm': BELT_W, 'bolsos': N, 'comprimento_bolso_cm': round(Lp, 2),
                   'fivela_cm': [BUCKLE_L, BELT_W], 'tolerancia_bolso_reto_mm': round(max(pouch_tols) * 10, 1)},
         'bandoleira': {'largura_fita_cm': STRAP_W, 'trechos_cm': L, 'fita_total_cm': webbing,
-                       'fita_total_com_sobra_cm': round(webbing + 8, 1),
+                       'fita_total_com_sobra_cm': webbing_total,
                        'placas_retas': n_flat, 'placas_curvas': n_curved},
     }
     with open(os.path.join(out, 'resumo.json'), 'w', encoding='utf-8') as f:
@@ -514,13 +553,19 @@ def main():
     md = ["# Resumo da geração", "", "## Medidas usadas (cm)", ""]
     md += [f"- {k}: {v}" for k, v in rep['medidas'].items()]
     md += ["", "## O que comprar / cortar", "",
-           f"- **Fita do cinto (5 cm de largura):** {rep['cinto']['comprimento_fita_cm']} cm + ~10 cm de sobra p/ velcro "
+           f"- **Fita do cinto ({BELT_W:g} cm de largura):** {rep['cinto']['comprimento_fita_cm']} cm + ~10 cm de sobra p/ velcro "
            f"= **{rep['cinto']['fita_com_sobra_velcro_cm']} cm**",
-           f"- **Fita da bandoleira (3 cm):** trechos A(ombro dir.) {L['A']} | B(colar/ombro esq.) {L['B']} | "
-           f"C(costas↓) {L['C']} | D(frente↓) {L['D']} → total **{rep['bandoleira']['fita_total_com_sobra_cm']} cm** (já com 8 cm de costura)",
+           f"- **Fita da bandoleira ({STRAP_W:g} cm):** trechos A(ombro dir.) {L['A']} | B(colar/ombro esq.) {L['B']} | "
+           f"C(costas↓) {L['C']} | D(frente↓) {L['D']} → total **{rep['bandoleira']['fita_total_com_sobra_cm']} cm** (inclui 12 cm p/ as pontas passarem por baixo do cinto e 8 cm de costura)",
            "", "## Lista de impressão", "", "| Arquivo | Qtd | Obs |", "|---|---|---|"]
     md += [f"| {f} | {q} | {o} |" for f, q, o in quant]
-    md += ["", "## Placas da bandoleira (trecho, nº, tipo, tolerância ±mm, vão mm)", ""]
+    md += ["", "## Dicas de impressão e montagem", "",
+           f"- Cada placa da bandoleira tem um **canal nas costas de {CH_W:.2f} cm** para a fita de {STRAP_W:g} cm passar; pré-fure/ costure a fita antes de colar as placas.",
+           "- Para peças flexíveis, imprima em **TPU** (principalmente as curvas dos ombros e os bolsos do cinto).",
+           "- Prender a bandoleira no cinto: alongue as pontas internas da fita (D e C) e fixe por baixo dos bolsos com **fivela ou ímãs**.",
+           "- O velcro/fivela de fechamento do cinto fica atrás da fivela com o X (frente).",
+           "- Trocar `--placa 9` gera menos peças (mais longas); `--curvas-todas` exporta tudo curvo.",
+           "", "## Placas da bandoleira (trecho, nº, tipo, tolerância ±mm, vão mm)", ""]
     md += [f"- {n_} #{k}: {tp}, {Lb*10:.1f} mm de comprimento, ±{tol*10:.1f} mm de desvio, vão {g*10:.1f} mm" for n_, k, tp, tol, g, Lb in plate_rows]
     open(os.path.join(out, 'RESUMO.md'), 'w', encoding='utf-8').write("\n".join(md) + "\n")
 
