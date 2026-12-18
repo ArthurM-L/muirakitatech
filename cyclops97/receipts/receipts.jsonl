@@ -12,3 +12,5 @@
 {"tool":"Bash","request_id":"tu-1797577149788-fs1e","signed":false,"note":"signing initialization failed: key file not found at /home/user/muirakitatech/cyclops97/protect-mcp.key"}
 {"tool":"Bash","request_id":"tu-1797577155326-br6o","signed":false,"note":"signing initialization failed: key file not found at /home/user/muirakitatech/cyclops97/protect-mcp.key"}
 {"tool":"Read","request_id":"tu-1797577156240-hgyd","signed":false,"note":"signing initialization failed: key file not found at /home/user/muirakitatech/cyclops97/protect-mcp.key"}
+{"tool":"Bash","request_id":"tu-1797617800580-mukt","signed":false,"note":"signing initialization failed: key file not found at /home/user/muirakitatech/cyclops97/protect-mcp.key"}
+{"tool":"Read","request_id":"tu-1797617801446-i4vq","signed":false,"note":"signing initialization failed: key file not found at /home/user/muirakitatech/cyclops97/protect-mcp.key"}
