@@ -19,3 +19,6 @@
 {"tool":"SendUserFile","request_id":"tu-1797578134263-06mb","signed":false,"note":"signing initialization failed: key file not found at /home/user/muirakitatech/protect-mcp.key"}
 {"tool":"Bash","request_id":"tu-1797578152603-ecff","signed":false,"note":"signing initialization failed: key file not found at /home/user/muirakitatech/protect-mcp.key"}
 {"tool":"Bash","request_id":"tu-1797611072044-wgaa","signed":false,"note":"signing initialization failed: key file not found at /home/user/muirakitatech/protect-mcp.key"}
+{"tool":"Bash","request_id":"tu-1797617833893-60ib","signed":false,"note":"signing initialization failed: key file not found at /home/user/muirakitatech/protect-mcp.key"}
+{"tool":"Bash","request_id":"tu-1797617840279-hodb","signed":false,"note":"signing initialization failed: key file not found at /home/user/muirakitatech/protect-mcp.key"}
+{"tool":"Bash","request_id":"tu-1797617842514-8mus","signed":false,"note":"signing initialization failed: key file not found at /home/user/muirakitatech/protect-mcp.key"}
